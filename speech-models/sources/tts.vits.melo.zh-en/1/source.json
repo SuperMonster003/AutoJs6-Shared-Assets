@@ -59,7 +59,7 @@
   "mirror": true,
   "modelId": "tts.vits.melo.zh-en",
   "modelType": "vits",
-  "recommended": true,
+  "recommended": false,
   "releasedAt": "2026-10-16T00:00:00Z",
   "runtime": {
     "config": {

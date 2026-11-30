@@ -3,8 +3,8 @@
 This asset family distributes reviewed sherpa-onnx speech models (speech recognition, keyword
 spotting, text-to-speech, since catalog v2 punctuation and since catalog schema 3 speaker embedding,
 speaker segmentation, spoken language identification and audio tagging) for the AutoJs6 plugin
-3-Macaw Speech (`AutoJs6-Plugin-Three-Macaw-Speech`, roadmap phases P2, P7.7, P8.2, P8.3 and P8.4,
-decisions D9, D24, D25, D102-D109, D124, D127, D131, D137, D144-D146 and D154). The plugin
+3-Macaw Speech (`AutoJs6-Plugin-Three-Macaw-Speech`, roadmap phases P2, P7.7, P8.2, P8.3, P8.4 and P14,
+decisions D9, D24, D25, D102-D109, D124, D127, D131, D137, D144-D146, D154, D235 and D236). The plugin
 bundles the sherpa-onnx runtime and the silero VAD model; every other model is downloaded on demand
 from an immutable `speech-models-vN` GitHub Release of this repository, with the upstream sherpa-onnx
 release asset as a fallback. Both paths end with the same file-level SHA-256 checks. A version can also
@@ -109,7 +109,8 @@ Each model has stable `modelId` (prefixed by its kind: `asr.`, `kws.`, `langid.`
 
 `LicenseRef-NoLicenseDeclared` marks weights whose publisher declares no license. The policy behind
 `commercialUse` and every model's evidence links are in the license audit of each release:
-[v3](audits/license-audit-v3.json) (pending), [v2](audits/license-audit-v2.json) (current) and
+[v4](audits/license-audit-v4.json) (pending), [v3](audits/license-audit-v3.json) (current),
+[v2](audits/license-audit-v2.json) and
 [v1](audits/license-audit-v1.json).
 
 ## Version and integrity rules
@@ -141,18 +142,43 @@ to the reviewed files in `catalogs/pending/v2/`; `preparation.json` retains the 
 preparation record. The release workflow below publishes the eight new archives and the signed
 catalog as `speech-models-v2`, then downloads and verifies every published asset.
 
-Release 3 is being collected in `catalogs/pending/v3/` (plugin roadmap D127): the signed release 2
-catalog is kept in `catalogs/history/v2/`, and the unsigned `pending/v3/catalog-v2.json`
+Release 4 is prepared and unsigned in `catalogs/pending/v4/` (plugin roadmap P14, D235, D236): `catalog-v3.json` and
+its companion `catalog-v2.json` (`catalogVersion` 4) are built on the signed release 3 pair, which is kept in
+`catalogs/history/v3/`.
+
+### Catalog v4 (pending)
+
+Release 4 carries every release 3 version unchanged and adds one voice, chosen by the maintainer by ear on 2026-11-30
+as the default Chinese voice of 3-Macaw Speech:
+
+- `tts.matcha.icefall.zh-en` is the Matcha-TTS voice `matcha_tts_zh_en_20251010` of dengcunqin with the Vocos 16 kHz
+  vocoder: one clear and loud female voice that reads Chinese and English. Its training data is not named, so it is
+  taken like PengChengStarling, with commercialUse `unknown` and `speech_model_license_unknown_data`.
+- It is the only recommended text-to-speech model. `tts.vits.icefall.zh-aishell3` (8 kHz, hard to understand) and
+  `tts.vits.melo.zh-en` (quiet, does not read Arabic numerals) stay in the catalog without the recommended mark, so
+  a plugin whose user chose no default model uses the new voice as soon as it is installed.
+- Quotation marks, dashes and the ellipsis have tokens in this model but are read as extra syllables; 3-Macaw Speech
+  1.6.4 removes them before synthesis. Publish the release together with or after that plugin version.
+
+| Model ID | Archive | License expression | commercialUse |
+| --- | ---: | --- | --- |
+| `tts.matcha.icefall.zh-en` | 149.5 MB | `Apache-2.0 AND GPL-3.0-or-later` | unknown |
+
+The new archive totals 149,522,944 bytes (`pending/v4/release-assets.txt`). `catalog-v3.json` then lists 31 models and
+`catalog-v2.json` 26, three of them upstream-only.
+
+### Catalog v3
+
+Release 3 was collected in `catalogs/pending/v3/` (plugin roadmap D127): the signed release 2
+catalog is kept in `catalogs/history/v2/`, and `pending/v3/catalog-v2.json`
 (`catalogVersion` 3) adds the plugin's 1.3.0 language models, which use existing kinds only. The
 schema 3 `pending/v3/catalog-v3.json` next to it lists the same versions plus the new kinds (P8.3:
-`speaker`; P8.4: `segment`, `langid` and `tagger`); the maintainer signs both and publishes them together as
+`speaker`; P8.4: `segment`, `langid` and `tagger`); the maintainer signed both and published them together as
 `speech-models-v3`, with `catalog-v2.json` as the companion catalog of the release (see the publication steps
 below). `release-assets.txt` and `preparation.json` describe `catalog-v3.json`, whose archives include every
 archive of `catalog-v2.json`.
 
-### Catalog v3 (pending)
-
-The pending catalogs carry every release 2 version unchanged. `catalog-v2.json` adds six versions
+The catalogs carry every release 2 version unchanged. `catalog-v2.json` adds six versions
 chosen by the maintainer on 2026-10-25 (plugin roadmap D131, Q79-Q85); `catalog-v3.json` also adds the
 speaker embedding model chosen on 2026-10-26 (D137, Q93) and the four analysis models chosen on
 2026-10-29 (D144-D146, D154, Q101-Q104, Q113). Both add version 2 of two release 1 models (Q119, below).
@@ -375,5 +401,31 @@ two signatures in `pending/v3/` and the two promoted pairs, push, and dispatch t
 `-f release_tag=speech-models-v3`. The Release then carries the twelve archives, both catalogs and both
 signatures. Record the Release in the plugin roadmap (P8.5.1) and replace the plugin's bundled catalog with
 the exact signed `catalog-v3.json` and its signature (P8.5.2).
+
+### Release 4: the default Chinese voice (plugin roadmap P14)
+
+Release 4 publishes `catalog-v3.json` and its companion `catalog-v2.json`, like release 3, on top of the release 3 pair
+in `catalogs/history/v3/`. The same steps:
+
+```powershell
+$keyId = 'p256-bf5f0f579c7fbef1'
+$repo = 'SuperMonster003/AutoJs6-Shared-Assets'
+$history = 'speech-models/catalogs/history/v3'
+$pending = 'speech-models/catalogs/pending/v4'
+$public = 'speech-models/keys/catalog-signing-public.pem'
+foreach ($name in 'catalog-v3', 'catalog-v2') {
+    $previous = "$history/$name.json"
+    python tools/speech-model-distribution/verify_catalog.py "$pending/$name.json" --previous-catalog $previous --minimum-catalog-version 4 --expected-repository $repo --source-root speech-models/sources
+    python tools/speech-model-distribution/sign_catalog.py "$pending/$name.json" --private-key D:/offline-keys/speech-models.private.pem --output "$pending/$name.sig.json" --key-id $keyId --expected-repository $repo
+    Copy-Item "$pending/$name.json" "speech-models/catalogs/$name.json"
+    Copy-Item "$pending/$name.sig.json" "speech-models/catalogs/$name.sig.json"
+    python tools/speech-model-distribution/verify_catalog.py "speech-models/catalogs/$name.json" --signature "speech-models/catalogs/$name.sig.json" --public-key $public --expected-key-id $keyId --previous-catalog $previous --minimum-catalog-version 4 --expected-repository $repo --source-root speech-models/sources
+}
+python -m unittest discover -s tools/speech-model-distribution/tests
+```
+
+Then commit the two signatures in `pending/v4/` and the two promoted pairs, push, and dispatch the workflow with
+`-f release_tag=speech-models-v4`. The Release carries one archive, both catalogs and both signatures. Replace the
+plugin's bundled catalog with the exact signed `catalog-v3.json` and its signature (plugin roadmap P14.6).
 
 Tool details, adding a model version and local checks: [tools README](../tools/speech-model-distribution/README.md).

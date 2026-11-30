@@ -6,7 +6,7 @@ on:
       release_tag:
         description: Release tag in the offline-signed speech model catalog
         required: true
-        default: speech-models-v3
+        default: speech-models-v4
       key_id:
         description: Expected offline speech model signing key ID
         required: true

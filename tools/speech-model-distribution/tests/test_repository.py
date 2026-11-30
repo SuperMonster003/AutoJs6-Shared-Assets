@@ -1,4 +1,4 @@
-"""Checked-in speech model data: sources, pending v3 catalogs (schema 3 and 2), signed v2 catalog, v1 / v2 history, license audits, schemas and CI wiring."""
+"""Checked-in speech model data: sources, pending v4 catalogs (schema 3 and 2), signed v3 catalogs, v1 - v3 history, license audits, schemas and CI wiring."""
 
 import importlib.util
 import json
@@ -16,10 +16,12 @@ distribution = support.distribution
 check_docs = support.load("check_docs")
 ROOT = support.REPOSITORY_ROOT
 FAMILY = ROOT / "speech-models"
-PENDING = FAMILY / "catalogs/pending/v3"
+PENDING = FAMILY / "catalogs/pending/v4"
+PENDING_V3 = FAMILY / "catalogs/pending/v3"
 PENDING_V2 = FAMILY / "catalogs/pending/v2"
 HISTORY_V1 = FAMILY / "catalogs/history/v1"
 HISTORY_V2 = FAMILY / "catalogs/history/v2"
+HISTORY_V3 = FAMILY / "catalogs/history/v3"
 NOTICE_FOR = {True: "speech_model_license_commercial", False: "speech_model_license_non_commercial",
               "unknown": "speech_model_license_unknown"}
 # Catalog v3 adds a notice for "unknown" when the publisher names no training data (decision D131, Q80).
@@ -41,6 +43,9 @@ SCHEMA_3 = [SPEAKER, SEGMENT, *WHISPER, TAGGER]
 KOKORO_V1_1 = "tts.kokoro.multi-lang.v1_1"
 MATCHA = "tts.matcha.icefall.zh-baker"
 REPINNED = {KOKORO_V1_1: "kokoro-multi-lang-v1_1.tar.bz2", MATCHA: "matcha-icefall-zh-baker.tar.bz2"}
+# Release 4 (plugin roadmap D235, D236): the default Chinese voice, the only recommended text-to-speech model from then on.
+MATCHA_ZH_EN = "tts.matcha.icefall.zh-en"
+NO_LONGER_RECOMMENDED = ["tts.vits.icefall.zh-aishell3", "tts.vits.melo.zh-en"]
 
 
 def schema(name):
@@ -55,9 +60,11 @@ class CheckedInDataTest(unittest.TestCase):
         cls.pending_v2 = distribution.read_json(PENDING / "catalog-v2.json")
         cls.v1 = distribution.read_json(HISTORY_V1 / "catalog-v1.json")
         cls.v2 = distribution.read_json(HISTORY_V2 / "catalog-v2.json")
+        cls.v3 = distribution.read_json(HISTORY_V3 / "catalog-v3.json")
+        cls.v3_schema_2 = distribution.read_json(HISTORY_V3 / "catalog-v2.json")
 
     def test_sources_are_measured_text_only_and_license_complete(self):
-        self.assertEqual(32, len(self.sources))
+        self.assertEqual(33, len(self.sources))
         for folder, source in self.sources:
             names = {path.name for path in folder.iterdir()}
             paths = {item["path"] for item in source["files"]}
@@ -66,7 +73,7 @@ class CheckedInDataTest(unittest.TestCase):
                 self.assertEqual(any(path.startswith("espeak-ng-data/") for path in paths), "LICENSE-espeak-ng-data" in names)
                 self.assertNotIn("test_wavs", " ".join(paths))
                 self.assertEqual("1.13.8", source["runtime"]["minSherpaOnnx"])
-                expected = UNKNOWN_DATA if source["modelId"] in (PENGCHENG, *WHISPER) else NOTICE_FOR[source["license"]["commercialUse"]]
+                expected = UNKNOWN_DATA if source["modelId"] in (PENGCHENG, MATCHA_ZH_EN, *WHISPER) else NOTICE_FOR[source["license"]["commercialUse"]]
                 self.assertEqual(expected, source["license"]["noticeKey"])
                 self.assertEqual(source["mirror"], source["archive"] is not None)
                 self.assertEqual(distribution.canonical_json_bytes(source), (folder / "source.json").read_bytes())
@@ -96,20 +103,61 @@ class CheckedInDataTest(unittest.TestCase):
     def test_pending_catalog_is_canonical_and_reproduced_from_sources(self):
         data = (PENDING / distribution.CATALOG_FILE).read_bytes()
         self.assertEqual(distribution.canonical_json_bytes(self.catalog), data)
-        distribution.validate_catalog(self.catalog, previous_catalog=self.v2, expected_repository=distribution.DEFAULT_REPOSITORY)
-        self.assertEqual((3, 3, "speech-models-v3"),
+        distribution.validate_catalog(self.catalog, previous_catalog=self.v3, expected_repository=distribution.DEFAULT_REPOSITORY)
+        self.assertEqual((3, 4, "speech-models-v4"),
                          (self.catalog["schemaVersion"], self.catalog["catalogVersion"], self.catalog["releaseTag"]))
-        rebuilt, assets = distribution.build_catalog(FAMILY / "sources", self.catalog["repository"], 3, self.catalog["generatedAt"],
-                                                     previous_catalog=self.v2)
+        rebuilt, assets = distribution.build_catalog(FAMILY / "sources", self.catalog["repository"], 4, self.catalog["generatedAt"],
+                                                     previous_catalog=self.v3)
         self.assertEqual(data, distribution.canonical_json_bytes(rebuilt))
         self.assertEqual(assets, (PENDING / "release-assets.txt").read_text(encoding="utf-8").splitlines())
-        self.assertEqual(12, len(assets))
-        self.assertEqual(30, len(self.catalog["models"]))
+        self.assertEqual(1, len(assets))
+        self.assertTrue(assets[0].startswith(f"autojs6-speech-{MATCHA_ZH_EN}-v1-"))
+        self.assertEqual(31, len(self.catalog["models"]))
         self.assertEqual([(model_id, 1) for model_id in UPSTREAM_ONLY], distribution.upstream_only_versions(self.catalog))
+        # Every release 3 version stays unchanged on its release; only two recommended marks move to the new voice.
+        old = {model["modelId"]: model for model in self.v3["models"]}
+        current = {model["modelId"]: model for model in self.catalog["models"]}
+        self.assertEqual([MATCHA_ZH_EN], sorted(set(current) - set(old)))
+        for model_id, model in old.items():
+            with self.subTest(model=model_id):
+                expected = dict(model, recommended=False) if model_id in NO_LONGER_RECOMMENDED else model
+                self.assertEqual(expected, current[model_id])
+        self.assertEqual([True, True], [old[model_id]["recommended"] for model_id in NO_LONGER_RECOMMENDED])
+        self.assertEqual([MATCHA_ZH_EN], [model["modelId"] for model in self.catalog["models"] if model["kind"] == "tts" and model["recommended"]])
+        voice = current[MATCHA_ZH_EN]["versions"][0]
+        self.assertEqual((["zh", "en"], "matcha", 16000, 1), (voice["languages"], voice["modelType"], voice["sampleRate"], voice["speakers"]))
+        self.assertEqual(["tar.bz2", "file"], [part["format"] for part in voice["upstream"]])
+        self.assertEqual(("vocos-16khz-univ.onnx", "espeak-ng-data", ["phone-zh.fst", "date-zh.fst", "number-zh.fst"]),
+                         tuple(voice["runtime"]["config"][name] for name in ("vocoder", "dataDir", "ruleFsts")))
+        preparation = distribution.read_json(PENDING / "preparation.json")
+        self.assertEqual(len(assets), preparation["releaseAssetCount"])
+        self.assertEqual(3, preparation["upstreamOnlyVersions"])
+        self.assertEqual(voice["mirror"]["size"], preparation["releaseAssetBytes"])
+        self.assertTrue(preparation["unsigned"])
+
+    def test_pending_catalog_v2_is_the_same_release_without_newer_kinds(self):
+        # Decision D127: like release 3, release 4 also publishes catalog-v2.json for plugins 1.2.0 and older.
+        data = (PENDING / "catalog-v2.json").read_bytes()
+        self.assertEqual(distribution.canonical_json_bytes(self.pending_v2), data)
+        distribution.validate_catalog(self.pending_v2, previous_catalog=self.v3_schema_2, expected_repository=distribution.DEFAULT_REPOSITORY)
+        self.assertEqual((2, 4, "speech-models-v4"),
+                         (self.pending_v2["schemaVersion"], self.pending_v2["catalogVersion"], self.pending_v2["releaseTag"]))
+        rebuilt, assets = distribution.build_catalog(FAMILY / "sources", self.pending_v2["repository"], 4, self.pending_v2["generatedAt"],
+                                                     previous_catalog=self.v3_schema_2, schema=2)
+        self.assertEqual(data, distribution.canonical_json_bytes(rebuilt))
+        self.assertEqual([model for model in self.catalog["models"] if model["modelId"] not in SCHEMA_3], self.pending_v2["models"])
+        self.assertEqual(SCHEMA_3, sorted((model["modelId"] for model in self.catalog["models"] if model["kind"] in ("langid", "segment", "speaker", "tagger")),
+                                          key=SCHEMA_3.index))
+        self.assertEqual((PENDING / "release-assets.txt").read_text(encoding="utf-8").splitlines(), assets)
+
+    def test_release_3_added_twelve_archives_and_two_repinned_versions(self):
+        assets = (PENDING_V3 / "release-assets.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual((12, 30, 25), (len(assets), len(self.v3["models"]), len(self.v3_schema_2["models"])))
+        self.assertEqual([model for model in self.v3["models"] if model["modelId"] not in SCHEMA_3], self.v3_schema_2["models"])
         # Archives of catalogs v1 and v2 stay on their releases; v3 uploads only the archives it introduces.
         old = {model["modelId"]: model for model in self.v2["models"]}
         self.assertFalse(any(f"-{model_id}-v1-" in name for name in assets for model_id in set(old) | set(UPSTREAM_ONLY)))
-        current = {model["modelId"]: model for model in self.catalog["models"] if model["modelId"] in old}
+        current = {model["modelId"]: model for model in self.v3["models"] if model["modelId"] in old}
         self.assertEqual({model_id: model for model_id, model in old.items() if model_id not in REPINNED},
                          {model_id: model for model_id, model in current.items() if model_id not in REPINNED})
         sources = {(source["modelId"], source["versionCode"]): source for _folder, source in self.sources}
@@ -124,29 +172,6 @@ class CheckedInDataTest(unittest.TestCase):
                 self.assertNotEqual(first["upstream"][0]["sha256"], second["upstream"][0]["sha256"])
                 self.assertEqual(first["runtime"], second["runtime"])
                 self.assertIn(f"-{model_id}-v2-", " ".join(assets))
-        preparation = distribution.read_json(PENDING / "preparation.json")
-        self.assertEqual(len(assets), preparation["releaseAssetCount"])
-        self.assertEqual(3, preparation["upstreamOnlyVersions"])
-        self.assertEqual(sum(version["mirror"]["size"] for model in self.catalog["models"] for version in model["versions"]
-                             if version["mirror"] is not None and version["mirror"]["fileName"] in assets),
-                         preparation["releaseAssetBytes"])
-        self.assertTrue(preparation["unsigned"])
-
-    def test_pending_catalog_v2_is_the_same_release_without_newer_kinds(self):
-        # Decision D127: release 3 also publishes catalog-v2.json for plugins 1.2.0 and older, without the kinds of schema 3.
-        data = (PENDING / "catalog-v2.json").read_bytes()
-        self.assertEqual(distribution.canonical_json_bytes(self.pending_v2), data)
-        distribution.validate_catalog(self.pending_v2, previous_catalog=self.v2, expected_repository=distribution.DEFAULT_REPOSITORY)
-        self.assertEqual((2, 3, "speech-models-v3"),
-                         (self.pending_v2["schemaVersion"], self.pending_v2["catalogVersion"], self.pending_v2["releaseTag"]))
-        rebuilt, assets = distribution.build_catalog(FAMILY / "sources", self.pending_v2["repository"], 3, self.pending_v2["generatedAt"],
-                                                     previous_catalog=self.v2, schema=2)
-        self.assertEqual(data, distribution.canonical_json_bytes(rebuilt))
-        self.assertEqual([model for model in self.catalog["models"] if model["modelId"] not in SCHEMA_3], self.pending_v2["models"])
-        self.assertEqual(SCHEMA_3, sorted((model["modelId"] for model in self.catalog["models"] if model["kind"] in ("langid", "segment", "speaker", "tagger")),
-                                          key=SCHEMA_3.index))
-        released = (PENDING / "release-assets.txt").read_text(encoding="utf-8").splitlines()
-        self.assertEqual([name for name in released if not any(f"-{model_id}-v1-" in name for model_id in SCHEMA_3)], assets)
 
     def test_catalog_v1_is_frozen_with_a_signed_history_copy(self):
         catalogs = FAMILY / "catalogs"
@@ -156,28 +181,31 @@ class CheckedInDataTest(unittest.TestCase):
         distribution.validate_catalog(self.v1, expected_repository=distribution.DEFAULT_REPOSITORY)
 
     def test_promoted_catalogs_are_the_reviewed_candidates_with_valid_signatures(self):
-        # Release 2 stays signed in history/v2. Until release 3 is promoted, catalogs/ serves release 2's catalog-v2.json;
-        # afterwards it serves release 3's catalog-v3.json and its schema 2 companion catalog-v2.json (D127), both signed.
+        # Releases 2 and 3 stay signed in history/. Until release 4 is promoted, catalogs/ serves release 3's catalog-v3.json
+        # and its schema 2 companion catalog-v2.json (D127); afterwards release 4's pair. Both catalogs are signed.
         catalogs, crypto = FAMILY / "catalogs", support.load("crypto")
         for name in ("catalog-v2.json", "catalog-v2.sig.json"):
             self.assertEqual((PENDING_V2 / name).read_bytes(), (HISTORY_V2 / name).read_bytes())
         self.assertEqual((2, 2, 19), (self.v2["schemaVersion"], self.v2["catalogVersion"], len(self.v2["models"])))
-        promoted = (catalogs / "catalog-v3.json").exists()
-        reviewed, version, names = (PENDING, 3, ("catalog-v2", "catalog-v3")) if promoted else (PENDING_V2, 2, ("catalog-v2",))
-        if not promoted:
-            self.assertFalse((catalogs / "catalog-v3.sig.json").exists())
-        crypto.verify_catalog_material(
-            HISTORY_V2 / "catalog-v2.json", HISTORY_V2 / "catalog-v2.sig.json",
-            FAMILY / "keys/catalog-signing-public.pem", "p256-bf5f0f579c7fbef1",
-            minimum_catalog_version=2, expected_repository=distribution.DEFAULT_REPOSITORY)
+        names = ("catalog-v2", "catalog-v3")
+        for stem in names:
+            for name in (stem + ".json", stem + ".sig.json"):
+                self.assertEqual((PENDING_V3 / name).read_bytes(), (HISTORY_V3 / name).read_bytes())
+        self.assertEqual((3, 3, 2, 3), (self.v3["schemaVersion"], self.v3["catalogVersion"],
+                                        self.v3_schema_2["schemaVersion"], self.v3_schema_2["catalogVersion"]))
+        promoted = distribution.read_json(catalogs / "catalog-v3.json")["catalogVersion"] == 4
+        reviewed, version = (PENDING, 4) if promoted else (PENDING_V3, 3)
+        signed = [(HISTORY_V2 / "catalog-v2", 2)] + [(HISTORY_V3 / stem, 3) for stem in names] + [(catalogs / stem, version) for stem in names]
         for stem in names:
             with self.subTest(catalog=stem, promoted=promoted):
                 for name in (stem + ".json", stem + ".sig.json"):
                     self.assertEqual((reviewed / name).read_bytes(), (catalogs / name).read_bytes())
+        for path, minimum in signed:
+            with self.subTest(signed=path.as_posix(), promoted=promoted):
                 crypto.verify_catalog_material(
-                    catalogs / (stem + ".json"), catalogs / (stem + ".sig.json"),
+                    path.with_name(path.name + ".json"), path.with_name(path.name + ".sig.json"),
                     FAMILY / "keys/catalog-signing-public.pem", "p256-bf5f0f579c7fbef1",
-                    minimum_catalog_version=version, expected_repository=distribution.DEFAULT_REPOSITORY)
+                    minimum_catalog_version=minimum, expected_repository=distribution.DEFAULT_REPOSITORY)
 
     def test_license_audits_match_every_catalog_model(self):
         first = self.check_audit("license-audit-v1.json", self.v1)
@@ -187,10 +215,18 @@ class CheckedInDataTest(unittest.TestCase):
         self.assertEqual(5, len(audit["decisions"]))
         carried = {entry["modelId"] for entry in first["models"]}
         self.assertEqual(first["models"], [entry for entry in audit["models"] if entry["modelId"] in carried])
-        third = self.check_audit("license-audit-v3.json", self.catalog, set(NOTICE_FOR.values()) | {UNKNOWN_DATA})
+        third = self.check_audit("license-audit-v3.json", self.v3, set(NOTICE_FOR.values()) | {UNKNOWN_DATA})
         self.assertEqual(audit["decisions"], third["decisions"][:5])
         self.assertEqual(11, len(third["decisions"]))
         self.assertEqual(audit["models"], [entry for entry in third["models"] if entry["modelId"] in {item["modelId"] for item in audit["models"]}])
+        fourth = self.check_audit("license-audit-v4.json", self.catalog, set(NOTICE_FOR.values()) | {UNKNOWN_DATA})
+        self.assertEqual(third["decisions"], fourth["decisions"][:11])
+        self.assertEqual(12, len(fourth["decisions"]))
+        self.assertEqual(third["models"], [entry for entry in fourth["models"] if entry["modelId"] != MATCHA_ZH_EN])
+        voice = next(entry for entry in fourth["models"] if entry["modelId"] == MATCHA_ZH_EN)
+        self.assertEqual(("unknown", UNKNOWN_DATA, ["undisclosed"], ["espeak-ng-data"]),
+                         (voice["commercialUse"], voice["noticeKey"], [item["commercialRestriction"] for item in voice["trainingData"]],
+                          [item["name"] for item in voice["bundledComponents"]]))
         pengcheng = next(entry for entry in third["models"] if entry["modelId"] == PENGCHENG)
         self.assertEqual(["undisclosed"], [item["commercialRestriction"] for item in pengcheng["trainingData"]])
         by_id = {entry["modelId"]: entry for entry in third["models"]}

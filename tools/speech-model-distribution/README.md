@@ -92,8 +92,8 @@ previous catalog and must still match its source.
 
 ```powershell
 python -m unittest discover -s tools/speech-model-distribution/tests -v
-python tools/speech-model-distribution/verify_catalog.py speech-models/catalogs/pending/v3/catalog-v3.json --previous-catalog speech-models/catalogs/history/v2/catalog-v2.json --minimum-catalog-version 3 --expected-repository SuperMonster003/AutoJs6-Shared-Assets --source-root speech-models/sources
-python tools/speech-model-distribution/verify_catalog.py speech-models/catalogs/pending/v3/catalog-v2.json --previous-catalog speech-models/catalogs/history/v2/catalog-v2.json --minimum-catalog-version 3 --expected-repository SuperMonster003/AutoJs6-Shared-Assets --source-root speech-models/sources
+python tools/speech-model-distribution/verify_catalog.py speech-models/catalogs/pending/v4/catalog-v3.json --previous-catalog speech-models/catalogs/history/v3/catalog-v3.json --minimum-catalog-version 4 --expected-repository SuperMonster003/AutoJs6-Shared-Assets --source-root speech-models/sources
+python tools/speech-model-distribution/verify_catalog.py speech-models/catalogs/pending/v4/catalog-v2.json --previous-catalog speech-models/catalogs/history/v3/catalog-v2.json --minimum-catalog-version 4 --expected-repository SuperMonster003/AutoJs6-Shared-Assets --source-root speech-models/sources
 python tools/speech-model-distribution/check_docs.py
 ```
 
@@ -101,7 +101,7 @@ The tests use synthetic upstream archives, fake HTTP responses and disposable Op
 temporary directories; they need no network and no real model. They cover the archive format, source
 and catalog validation, schema 1, 2 and 3 rules, history rules, repacking, the downloader, signatures,
 release verification, the remote preflight, the workflow contract and the checked-in data (the
-frozen v1 catalog, the signed v2 catalog, their history copies and the pending v3 candidates).
+frozen v1 catalog, the signed v3 catalogs, the history copies and the pending v4 candidates).
 
 ## Measured v1 preparation (2026-10-16)
 
@@ -178,4 +178,15 @@ same `catalogVersion`, decision D127) and history directories that hold one cata
 run on a copy of the repository, with a disposable P-256 key standing in for the offline key, signed and
 promoted both release 3 catalogs as in the family README, passed the tool tests, the workflow's input,
 signature and reproduction steps, the archive check and the read-back with both catalogs. No network
+publication took place.
+
+## Measured v4 preparation (2026-11-30)
+
+The two pinned upstream assets of the new source (`matcha-icefall-zh-en.tar.bz2` and `vocos-16khz-univ.onnx`,
+132,916,686 bytes, SHA-256 equal to the GitHub release digests) were downloaded once into a local cache outside
+the repository. `prepare_sources.py --update-sources --offline` measured the archive (149,522,944 bytes) and a
+second `--offline` run into a new output directory reproduced it with an identical SHA-256 digest.
+`build_catalog.py` then built `catalog-v3.json` (31 models) against `history/v3/catalog-v3.json` and, with
+`--schema 2`, `catalog-v2.json` (26 models) against `history/v3/catalog-v2.json` in temporary directories; the
+files were copied into `pending/v4` and `verify_catalog.py` accepted both with the rebuild from sources. No network
 publication took place.

@@ -250,7 +250,7 @@ class WorkflowContractTest(unittest.TestCase):
         for expected in ("workflow_dispatch:", "contents: write", "environment: speech-models-release",
                          "group: publish-speech-models-", "cancel-in-progress: false", "persist-credentials: false",
                          "python-version: '3.12'", "actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5",
-                         "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065", "default: speech-models-v3"):
+                         "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065", "default: speech-models-v4"):
             self.assertIn(expected, self.workflow)
         codegen = (support.REPOSITORY_ROOT / ".github/workflows/publish-codegen-models.yml").read_text(encoding="utf-8")
         self.assertNotIn("speech-models", codegen)
