@@ -142,11 +142,12 @@ to the reviewed files in `catalogs/pending/v2/`; `preparation.json` retains the 
 preparation record. The release workflow below publishes the eight new archives and the signed
 catalog as `speech-models-v2`, then downloads and verifies every published asset.
 
-Release 4 is prepared and unsigned in `catalogs/pending/v4/` (plugin roadmap P14, D235, D236): `catalog-v3.json` and
-its companion `catalog-v2.json` (`catalogVersion` 4) are built on the signed release 3 pair, which is kept in
-`catalogs/history/v3/`.
+Release 4 (plugin roadmap P14, D235, D236): `catalog-v3.json` and its companion `catalog-v2.json` (`catalogVersion` 4)
+are built on the signed release 3 pair, which is kept in `catalogs/history/v3/`. Both were signed with
+`p256-bf5f0f579c7fbef1` on 2026-12-03 and promoted to `catalogs/` with their signatures, byte-identical to the reviewed
+files in `catalogs/pending/v4/`; the release workflow publishes them as `speech-models-v4`.
 
-### Catalog v4 (pending)
+### Catalog v4
 
 Release 4 carries every release 3 version unchanged and adds one voice, chosen by the maintainer by ear on 2026-11-30
 as the default Chinese voice of 3-Macaw Speech:
@@ -158,7 +159,8 @@ as the default Chinese voice of 3-Macaw Speech:
   `tts.vits.melo.zh-en` (quiet, does not read Arabic numerals) stay in the catalog without the recommended mark, so
   a plugin whose user chose no default model uses the new voice as soon as it is installed.
 - Quotation marks, dashes and the ellipsis have tokens in this model but are read as extra syllables; 3-Macaw Speech
-  1.6.4 removes them before synthesis. Publish the release together with or after that plugin version.
+  1.7.0 removes them before synthesis (1.6.4 was folded into 1.7.0). Publish the release together with or after that
+  plugin version.
 
 | Model ID | Archive | License expression | commercialUse |
 | --- | ---: | --- | --- |
@@ -426,6 +428,7 @@ python -m unittest discover -s tools/speech-model-distribution/tests
 
 Then commit the two signatures in `pending/v4/` and the two promoted pairs, push, and dispatch the workflow with
 `-f release_tag=speech-models-v4`. The Release carries one archive, both catalogs and both signatures. Replace the
-plugin's bundled catalog with the exact signed `catalog-v3.json` and its signature (plugin roadmap P14.6).
+plugin's bundled catalog with the exact signed `catalog-v3.json` and its signature (plugin roadmap P15.7.1, formerly
+P14.6).
 
 Tool details, adding a model version and local checks: [tools README](../tools/speech-model-distribution/README.md).
