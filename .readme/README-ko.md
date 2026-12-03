@@ -90,6 +90,8 @@ tools/holiday-calendar-distribution/
 
 ## 기여와 라이선스
 
+루트의 [LICENSE](https://github.com/SuperMonster003/AutoJs6-Shared-Assets/blob/main/LICENSE) (Mozilla Public License 2.0)는 스크립트, 워크플로, 스키마, 카탈로그, 매니페스트, 문서 등 이 저장소 고유의 내용에 적용됩니다. 타사 내용은 각자의 라이선스를 따릅니다: `ace-fonts/sources/`의 글꼴 (대부분 OFL-1.1이며, 각 라이선스 파일은 해당 원본 디렉터리에 있고 글꼴 카탈로그의 `license` 필드에도 기록되어 있습니다), 음성 모델 (`speech-models/audits/`의 라이선스 검토 기록 참조), python-holidays (MIT)로 생성한 공휴일 데이터.
+
 바이너리 기여에는 상위 저장소, 가능하면 정확한 버전이나 커밋, 재배포 가능한 라이선스/고지 파일, 검토된 WOFF2 Normal 400 산출물이 포함되어야 합니다. 이 저장소는 타사 글꼴의 소유권을 주장하지 않으며 각 릴리스에 저작권과 라이선스 정보를 제공합니다.
 
 실행 가능한 콘텐츠, 비밀 정보, 개인 키 또는 검토하지 않은 바이너리를 제출하지 마세요.

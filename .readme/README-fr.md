@@ -90,6 +90,8 @@ Lisez [`tools/ace-font-distribution/README.md`](https://github.com/SuperMonster0
 
 ## Contributions et licences
 
+Le [LICENSE](https://github.com/SuperMonster003/AutoJs6-Shared-Assets/blob/main/LICENSE) racine (Mozilla Public License 2.0) s'applique au contenu propre au dépôt, comme les scripts, workflows, schémas, catalogues, manifestes et la documentation. Le contenu tiers conserve sa propre licence: les polices de `ace-fonts/sources/` (surtout OFL-1.1; chaque fichier de licence se trouve dans son répertoire source et figure aussi dans le champ `license` du catalogue de polices), les modèles vocaux (voir les audits de licence dans `speech-models/audits/`) et les données de jours fériés générées avec python-holidays (MIT).
+
 Toute contribution binaire doit inclure le dépôt amont, une version ou un commit précis si disponible, les licences/notices autorisant la redistribution et un artefact WOFF2 Normal 400 vérifié. Ce dépôt ne revendique pas la propriété des polices tierces; les informations de copyright et de licence accompagnent chaque publication.
 
 Ne soumettez jamais de contenu exécutable, de secrets, de clés privées ni de binaire non vérifié.

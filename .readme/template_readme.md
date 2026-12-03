@@ -81,6 +81,8 @@ tools/holiday-calendar-distribution/
 
 ## {{ assets015 }}
 
+{{ assets023 }}
+
 {{ assets016 }}
 
 {{ assets017 }}

@@ -90,6 +90,8 @@ tools/holiday-calendar-distribution/
 
 ## 贡献与许可
 
+根目录的 [LICENSE](https://github.com/SuperMonster003/AutoJs6-Shared-Assets/blob/main/LICENSE) (Mozilla Public License 2.0) 适用于本仓库自有的内容, 例如脚本, 工作流, schema, 目录, 清单与文档. 第三方内容保留各自的许可: `ace-fonts/sources/` 中的字体 (多数为 OFL-1.1, 每项的许可文件在其来源目录中, 字体目录的 `license` 字段也有记录), 语音模型 (见 `speech-models/audits/` 中的许可审核记录), 以及由 python-holidays (MIT) 生成的节假日数据.
+
 每项二进制贡献必须包含上游仓库, 可获得时的准确版本或提交, 允许再分发的许可/声明文件, 以及审核过的 WOFF2 Normal 400 产物. 本仓库不主张第三方字体的所有权; 版权与许可信息随每次发行提供.
 
 请勿提交可执行内容, 秘密信息, 私钥或未经审核的二进制文件.

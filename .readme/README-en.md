@@ -90,6 +90,8 @@ Read [`tools/ace-font-distribution/README.md`](https://github.com/SuperMonster00
 
 ## Contributions and licensing
 
+The root [LICENSE](https://github.com/SuperMonster003/AutoJs6-Shared-Assets/blob/main/LICENSE) (Mozilla Public License 2.0) applies to the repository's own content, such as scripts, workflows, schemas, catalogs, manifests and documentation. Third-party content keeps its own license: the fonts in `ace-fonts/sources/` (mostly OFL-1.1; each license file sits in its source directory and is also recorded in the `license` field of the font catalog), the speech models (see the license audits in `speech-models/audits/`), and the holiday data generated with python-holidays (MIT).
+
 Every binary contribution must include its upstream repository, an exact version or commit when available, redistributable license/notice files, and a reviewed WOFF2 Normal 400 artifact. This repository does not claim ownership of third-party fonts; copyright and license details accompany each release.
 
 Never submit executable content, secrets, private keys, or an unreviewed binary.

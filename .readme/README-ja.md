@@ -90,6 +90,8 @@ tools/holiday-calendar-distribution/
 
 ## 貢献とライセンス
 
+ルートの [LICENSE](https://github.com/SuperMonster003/AutoJs6-Shared-Assets/blob/main/LICENSE) (Mozilla Public License 2.0) は, スクリプト, ワークフロー, スキーマ, カタログ, マニフェスト, ドキュメントなど, このリポジトリ独自の内容に適用されます. 第三者の内容はそれぞれのライセンスに従います: `ace-fonts/sources/` のフォント (大半は OFL-1.1. 各ライセンスファイルはそれぞれのソースディレクトリにあり, フォントカタログの `license` フィールドにも記録しています), 音声モデル (`speech-models/audits/` のライセンス審査記録を参照), および python-holidays (MIT) で生成した祝日データ.
+
 バイナリの貢献には上流リポジトリ, 分かる場合は正確な版またはコミット, 再配布可能なライセンス/通知ファイル, レビュー済み WOFF2 Normal 400 成果物が必要です. このリポジトリは第三者のフォントの所有権を主張せず, 各リリースに著作権とライセンス情報を同梱します.
 
 実行可能コンテンツ, 秘密情報, 秘密鍵, 未レビューのバイナリを提出しないでください.
